@@ -1,0 +1,24 @@
+# Archivos de configuración con datos sensibles
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

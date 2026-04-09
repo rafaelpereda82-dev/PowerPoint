@@ -1,0 +1,89 @@
+from fastapi import FastAPI
+from pydantic import BaseModel
+from typing import List, Literal, Optional
+from uuid import uuid4
+
+# IA
+from app.services.ai_content import generate_presentation_ai
+
+# Diseño
+from app.design.themes import THEMES
+from app.design.layouts import LAYOUTS
+
+app = FastAPI(
+    title="AI Presentations API PRO",
+    version="2.0.0"
+)
+
+# -----------------------------
+# MODELOS
+# -----------------------------
+
+class GeneratePresentationRequest(BaseModel):
+    topic: str
+    slides_count: int = 7
+    tone: Literal["corporate", "educational", "marketing"] = "corporate"
+    theme: Literal["modern", "minimal", "vibrant", "elegant", "nature"] = "modern"
+
+
+class SlideSchema(BaseModel):
+    id: str
+    type: Literal["title", "content", "image", "mixed"]
+    title: str
+    content: str
+    layout: str
+    image_prompt: Optional[str] = None
+
+
+class PresentationSchema(BaseModel):
+    title: str
+    topic: str
+    tone: str
+    theme: str
+    slides: List[SlideSchema]
+
+
+# -----------------------------
+# ENDPOINTS
+# -----------------------------
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
+
+
+@app.post("/api/presentations/generate", response_model=PresentationSchema)
+async def generate_presentation(payload: GeneratePresentationRequest):
+
+    # 1. Generar contenido con IA
+    ai_data = await generate_presentation_ai(
+        topic=payload.topic,
+        slides_count=payload.slides_count,
+        tone=payload.tone,
+        theme=payload.theme
+    )
+
+    # 2. Convertir a SlideSchema
+    slides = []
+    for s in ai_data.slides:
+        slides.append(
+            SlideSchema(
+                id=str(uuid4()),
+                type=s.type,
+                title=s.title,
+                content=s.content,
+                layout=s.layout,
+                image_prompt=s.image_prompt
+            )
+        )
+
+    # 3. Crear presentación final
+    presentation = PresentationSchema(
+        title=ai_data.presentation_title,
+        topic=payload.topic,
+        tone=payload.tone,
+        theme=payload.theme,
+        slides=slides
+    )
+
+    return presentation
